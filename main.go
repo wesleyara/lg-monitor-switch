@@ -15,6 +15,7 @@ import (
 // runCLI trata os modos de linha de comando, úteis para atalhos de teclado e
 // diagnóstico. Retorna false se os argumentos não são de CLI.
 //
+//	lg-monitor-switch --toggle   (vai para a entrada que não é desta máquina)
 //	lg-monitor-switch --switch hdmi1|hdmi2
 //	lg-monitor-switch --detect
 //	lg-monitor-switch --version
@@ -29,6 +30,11 @@ func runCLI(args []string) bool {
 			os.Exit(1)
 		}
 		fmt.Println(bus)
+	case "--toggle":
+		if err := toggle(); err != nil {
+			fmt.Fprintln(os.Stderr, "erro:", err)
+			os.Exit(1)
+		}
 	case "--switch":
 		if len(args) < 2 {
 			fmt.Fprintln(os.Stderr, "uso: lg-monitor-switch --switch hdmi1|hdmi2")
@@ -139,6 +145,7 @@ func onReady() {
 	refresh()
 
 	systray.AddSeparator()
+	addHotkeyMenu(&mu, &cfg)
 	auto := systray.AddMenuItemCheckbox("Iniciar com o sistema", "", autostartEnabled())
 	systray.AddSeparator()
 	ver := systray.AddMenuItem(fmt.Sprintf("Versão %s", version), "")
@@ -166,4 +173,65 @@ func onReady() {
 			}
 		}
 	}()
+}
+
+// addHotkeyMenu cria o submenu "Atalho de teclado" e aplica o atalho salvo.
+func addHotkeyMenu(mu *sync.Mutex, cfg *config) {
+	menu := systray.AddMenuItem("Atalho de teclado", "Atalho que troca para a outra entrada")
+	if !hotkeySupported() {
+		menu.SetTitle("Atalho de teclado (só no GNOME)")
+		menu.Disable()
+		return
+	}
+
+	ids := append([]string{}, hotkeyNone)
+	labels := append([]string{}, "Desativado")
+	for _, h := range hotkeys {
+		ids = append(ids, h.ID)
+		labels = append(labels, h.Label)
+	}
+	items := make([]*systray.MenuItem, len(ids))
+	check := func(sel string) {
+		for i, id := range ids {
+			if id == sel {
+				items[i].Check()
+			} else {
+				items[i].Uncheck()
+			}
+		}
+	}
+	for i := range ids {
+		items[i] = menu.AddSubMenuItemCheckbox(labels[i], "", false)
+	}
+
+	mu.Lock()
+	if err := applyHotkey(cfg.Hotkey); err != nil {
+		log.Printf("atalho %s: %v", cfg.Hotkey, err)
+		systray.SetTooltip(appName + " - erro no atalho: " + err.Error())
+	}
+	_ = saveConfig(*cfg)
+	check(cfg.Hotkey)
+	mu.Unlock()
+
+	for i, id := range ids {
+		go func(item *systray.MenuItem, id string) {
+			for range item.ClickedCh {
+				mu.Lock()
+				if err := applyHotkey(id); err != nil {
+					log.Printf("atalho %s: %v", id, err)
+					systray.SetTooltip(appName + " - erro no atalho: " + err.Error())
+					// Volta para o atalho anterior.
+					_ = applyHotkey(cfg.Hotkey)
+				} else {
+					cfg.Hotkey = id
+					if err := saveConfig(*cfg); err != nil {
+						log.Printf("falha ao salvar configuração: %v", err)
+					}
+					systray.SetTooltip(appName)
+				}
+				check(cfg.Hotkey)
+				mu.Unlock()
+			}
+		}(items[i], id)
+	}
 }

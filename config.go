@@ -13,6 +13,8 @@ import (
 
 type config struct {
 	OwnInput string `json:"own_input,omitempty"`
+	// Hotkey é o ID do atalho (ver hotkeys) ou "none"; vazio = padrão.
+	Hotkey string `json:"hotkey,omitempty"`
 }
 
 func configPath() string {
@@ -30,6 +32,9 @@ func loadConfig() config {
 	}
 	if _, ok := inputByName(c.OwnInput); !ok {
 		c.OwnInput = ""
+	}
+	if _, ok := hotkeyByID(c.Hotkey); !ok && c.Hotkey != hotkeyNone {
+		c.Hotkey = defaultHotkey
 	}
 	return c
 }

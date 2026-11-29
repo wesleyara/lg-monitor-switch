@@ -57,11 +57,29 @@ na bandeja. Para atualizar, feche pelo menu (Sair) e rode o novo `.exe`. Use
 ## Uso
 
 Menu da bandeja: **Trocar para HDMI-X**, **Redefinir entrada desta máquina**,
-**Iniciar com o sistema** e **Sair**.
+**Atalho de teclado**, **Iniciar com o sistema** e **Sair**.
+
+### Atalho de teclado
+
+O atalho troca para a outra entrada (a que não é desta máquina), então só
+funciona depois da primeira troca pelo menu. O padrão é **Ctrl+Alt+M**; o
+submenu **Atalho de teclado** permite escolher outro ou desativar:
+Ctrl+Alt+M, Ctrl+Alt+S, Super+Shift+M, Super+F12 ou Ctrl+Alt+F12.
+
+- **Linux:** vira um atalho personalizado do GNOME (aparece em Configurações →
+  Teclado → Atalhos personalizados) que roda `lg-monitor-switch --toggle`.
+  Funciona em X11 e Wayland. Em outros ambientes o item fica desativado; use
+  `lg-monitor-switch --toggle` no gerenciador de atalhos do seu ambiente. Ao
+  desinstalar o pacote, escolha **Desativado** antes ou apague o atalho nas
+  configurações do GNOME.
+- **Windows:** o app registra o atalho global enquanto está aberto. Se outro
+  programa já usar a combinação, o app mantém o atalho anterior e mostra o erro
+  na dica do ícone.
 
 Linha de comando (para atalhos de teclado):
 
 ```bash
+lg-monitor-switch --toggle      # vai para a outra entrada
 lg-monitor-switch --switch hdmi1
 lg-monitor-switch --detect      # mostra o barramento/monitor encontrado
 lg-monitor-switch --version
