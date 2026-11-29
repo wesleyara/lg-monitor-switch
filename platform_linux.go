@@ -13,7 +13,7 @@ import (
 var trayIcon []byte
 
 const (
-	desktopFile       = "monitor-switch.desktop"
+	desktopFile       = "lg-monitor-switch.desktop"
 	systemAutostartFn = "/etc/xdg/autostart/" + desktopFile
 )
 
@@ -24,7 +24,7 @@ func acquireSingleInstance() (func(), bool) {
 	if dir == "" {
 		dir = os.TempDir()
 	}
-	f, err := os.OpenFile(filepath.Join(dir, "monitor-switch.lock"), os.O_CREATE|os.O_RDWR, 0o600)
+	f, err := os.OpenFile(filepath.Join(dir, "lg-monitor-switch.lock"), os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
 		return func() {}, true
 	}
@@ -62,11 +62,11 @@ func autostartEnabled() bool {
 func desktopEntry(hidden bool) string {
 	exe, err := os.Executable()
 	if err != nil {
-		exe = "monitor-switch"
+		exe = "lg-monitor-switch"
 	}
-	s := "[Desktop Entry]\nType=Application\nName=Monitor Switch\n" +
+	s := "[Desktop Entry]\nType=Application\nName=LG Monitor Switch\n" +
 		"Comment=Troca a entrada do monitor LG pela bandeja\n" +
-		"Exec=" + exe + "\nIcon=monitor-switch\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
+		"Exec=" + exe + "\nIcon=lg-monitor-switch\nTerminal=false\nX-GNOME-Autostart-enabled=true\n"
 	if hidden {
 		s += "Hidden=true\n"
 	}

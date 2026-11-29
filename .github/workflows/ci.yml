@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop, main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: Testes
+        run: make test
+
+      - name: Build .deb e .exe
+        run: make deb windows
+
+      # PR para main vira release: a versão precisa ser nova.
+      - name: Conferir versão
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: |
+          new=$(cat VERSION)
+          old=$(git show origin/main:VERSION 2>/dev/null || echo 0.0.0)
+          if git rev-parse -q --verify "refs/tags/v$new" >/dev/null; then
+            echo "::error::a tag v$new já existe; aumente o arquivo VERSION"
+            exit 1
+          fi
+          if ! dpkg --compare-versions "$new" gt "$old"; then
+            echo "::error::VERSION ($new) precisa ser maior que a da main ($old)"
+            exit 1
+          fi
+          echo "Release v$new será publicada ao fazer merge na main."
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: lg-monitor-switch
+          path: |
+            dist/*.deb
+            dist/*.exe
