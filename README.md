@@ -1,42 +1,53 @@
-# Monitor Switch
+# LG Monitor Switch
 
 Ícone na bandeja do sistema (Linux e Windows) que troca a entrada de vídeo de
 um monitor LG entre HDMI-1 e HDMI-2 via DDC/CI. Serve para alternar a tela entre
 duas máquinas sem apertar o botão do monitor.
 
-Testado com o **LG HDR WFHD** (29WN/29WP, 2560x1080):
+O menu mostra só a troca para a outra entrada. O monitor não informa qual
+entrada está ativa, então o app aprende: na primeira troca feita numa máquina,
+ele guarda que ela está na outra entrada e passa a esconder a dela. Se errar,
+use **Redefinir entrada desta máquina**. A escolha fica em
+`~/.config/lg-monitor-switch/config.json` (Linux) ou
+`%APPDATA%\lg-monitor-switch\config.json` (Windows).
 
-| Entrada | Máquina  | Código LG `0xF4` | MCCS `0x60` |
-|---------|----------|------------------|-------------|
-| HDMI-1  | notebook | `0x90`           | `0x11`      |
-| HDMI-2  | PC       | `0x91`           | `0x12`      |
+## Monitor testado
 
-Esse monitor **ignora** o código padrão `0x60` (a tela pisca e volta). Ele só
-obedece ao código proprietário `0xF4` enviado com endereço de origem `0x50`,
-equivalente a:
+**LG HDR WFHD** (29WN/29WP, 2560x1080):
+
+| Entrada | Código LG `0xF4` | MCCS `0x60` |
+|---------|------------------|-------------|
+| HDMI-1  | `0x90`           | `0x11`      |
+| HDMI-2  | `0x91`           | `0x12`      |
+
+Esse monitor **ignora** o código padrão `0x60` (a tela pisca e volta) e não
+informa a entrada ativa em nenhum código. Ele só obedece ao código proprietário
+`0xF4` enviado com endereço de origem `0x50`, equivalente a:
 
 ```bash
 i2ctransfer -y 0 w7@0x37 0x50 0x84 0x03 0xf4 0x00 0x90 0xdd   # HDMI-1
 ```
 
-Os nomes das máquinas e os valores ficam em [inputs.go](inputs.go).
+Os valores ficam em [inputs.go](inputs.go).
 
 ## Instalação
+
+Baixe o `.deb` ou o `.exe` da [última release](https://github.com/wesleyara/lg-monitor-switch/releases/latest).
 
 **Linux (Debian/Ubuntu/Zorin):**
 
 ```bash
-sudo apt install ./monitor-switch_0.1.0_amd64.deb
+sudo apt install ./lg-monitor-switch_<versão>_amd64.deb
 ```
 
 O pacote instala a regra udev que libera o i2c da placa de vídeo para o
 usuário logado, carrega o `i2c-dev` e coloca o app na inicialização da sessão.
-No GNOME, o ícone precisa da extensão AppIndicator (já vem ativa no Zorin e no
-Ubuntu). Para abrir na hora, procure "Monitor Switch" nos aplicativos.
+No GNOME, o ícone precisa de uma extensão AppIndicator (já vem ativa no Zorin e
+no Ubuntu). Para abrir na hora, procure "LG Monitor Switch" nos aplicativos.
 
-**Windows:** rode `monitor-switch-0.1.0-setup.exe`. Ele se copia para
-`%LOCALAPPDATA%\MonitorSwitch`, se registra para iniciar com o Windows e abre na
-bandeja. Para atualizar, feche pelo menu (Sair) e rode o novo `.exe`. Use
+**Windows:** rode `lg-monitor-switch-<versão>-setup.exe`. Ele se copia para
+`%LOCALAPPDATA%\LGMonitorSwitch`, se registra para iniciar com o Windows e abre
+na bandeja. Para atualizar, feche pelo menu (Sair) e rode o novo `.exe`. Use
 `--portable` para rodar sem instalar.
 
 > No Windows a API de monitores (dxva2) sempre usa o endereço de origem padrão
@@ -45,28 +56,41 @@ bandeja. Para atualizar, feche pelo menu (Sair) e rode o novo `.exe`. Use
 
 ## Uso
 
-Menu da bandeja: **Ir para HDMI-1 (notebook)**, **Ir para HDMI-2 (PC)**,
+Menu da bandeja: **Trocar para HDMI-X**, **Redefinir entrada desta máquina**,
 **Iniciar com o sistema** e **Sair**.
 
 Linha de comando (para atalhos de teclado):
 
 ```bash
-monitor-switch --switch hdmi1
-monitor-switch --detect      # mostra o barramento/monitor encontrado
-monitor-switch --version
+lg-monitor-switch --switch hdmi1
+lg-monitor-switch --detect      # mostra o barramento/monitor encontrado
+lg-monitor-switch --version
 ```
 
 No Linux, `MONITOR_BUS=N` força o `/dev/i2c-N`.
 
-## Build
+## Desenvolvimento
 
-Requer Go 1.22+ e, para o `.deb`, `dpkg-deb`.
+Requer Go (versão no [go.mod](go.mod)) e, para o `.deb`, `dpkg-deb`.
 
 ```bash
 make test      # vet (Linux e Windows) e testes
-make deb       # dist/monitor-switch_<versão>_amd64.deb
-make windows   # dist/monitor-switch-<versão>-setup.exe
+make deb       # dist/lg-monitor-switch_<versão>_amd64.deb
+make windows   # dist/lg-monitor-switch-<versão>-setup.exe
 make icons     # regenera assets/ (requer Pillow)
 ```
 
-A versão vem do arquivo [VERSION](VERSION).
+## Versionamento e releases
+
+- O trabalho acontece na branch `develop`. Cada push e PR roda o
+  [CI](.github/workflows/ci.yml): testes e build do `.deb` e do `.exe`, que
+  ficam como artefatos do workflow.
+- A versão fica no arquivo [VERSION](VERSION) ([SemVer](https://semver.org/lang/pt-BR/)).
+- Para lançar: aumente o `VERSION` na `develop` e abra um PR para a `main`. O CI
+  recusa o PR se a versão não for maior que a da `main`.
+- Ao fazer merge na `main`, o [workflow de release](.github/workflows/release.yml)
+  cria a tag `vX.Y.Z` e publica a release com o `.deb` e o `.exe`.
+
+## Licença
+
+[MIT](LICENSE)

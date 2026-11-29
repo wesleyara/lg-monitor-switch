@@ -18,7 +18,7 @@ var trayIcon []byte
 
 const (
 	runKey   = `Software\Microsoft\Windows\CurrentVersion\Run`
-	runValue = "MonitorSwitch"
+	runValue = "LGMonitorSwitch"
 )
 
 var procMessageBox = user32.NewProc("MessageBoxW")
@@ -30,11 +30,11 @@ func messageBox(text string) {
 }
 
 func installedPath() string {
-	return filepath.Join(os.Getenv("LOCALAPPDATA"), "MonitorSwitch", "monitor-switch.exe")
+	return filepath.Join(os.Getenv("LOCALAPPDATA"), "LGMonitorSwitch", "lg-monitor-switch.exe")
 }
 
 // platformInit faz a "instalação": na primeira execução, fora da pasta de
-// instalação, copia o .exe para %LOCALAPPDATA%\MonitorSwitch, liga a
+// instalação, copia o .exe para %LOCALAPPDATA%\LGMonitorSwitch, liga a
 // inicialização com o Windows e reinicia a partir da cópia.
 // --portable pula esse passo.
 func platformInit() {
@@ -53,7 +53,7 @@ func platformInit() {
 	}
 	if err := copyFile(exe, target); err != nil {
 		messageBox("Não foi possível instalar em " + target + ".\n\n" +
-			"Se o Monitor Switch já estiver aberto, feche-o pelo ícone da bandeja (Sair) e rode o instalador de novo.\n\n" + err.Error())
+			"Se o LG Monitor Switch já estiver aberto, feche-o pelo ícone da bandeja (Sair) e rode o instalador de novo.\n\n" + err.Error())
 		os.Exit(1)
 	}
 	_ = registerRun(target)
@@ -61,7 +61,7 @@ func platformInit() {
 		messageBox("Instalado, mas não foi possível iniciar: " + err.Error())
 		os.Exit(1)
 	}
-	messageBox("Monitor Switch instalado.\n\nO ícone fica na bandeja (perto do relógio) e o app inicia junto com o Windows.")
+	messageBox("LG Monitor Switch instalado.\n\nO ícone fica na bandeja (perto do relógio) e o app inicia junto com o Windows.")
 	os.Exit(0)
 }
 
@@ -86,7 +86,7 @@ func copyFile(src, dst string) error {
 }
 
 func acquireSingleInstance() (func(), bool) {
-	name, _ := windows.UTF16PtrFromString(`Local\MonitorSwitch`)
+	name, _ := windows.UTF16PtrFromString(`Local\LGMonitorSwitch`)
 	h, err := windows.CreateMutex(nil, false, name)
 	if err == windows.ERROR_ALREADY_EXISTS {
 		windows.CloseHandle(h)

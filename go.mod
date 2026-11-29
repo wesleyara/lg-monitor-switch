@@ -1,4 +1,4 @@
-module monitor-switch
+module lg-monitor-switch
 
 go 1.27.4
 
