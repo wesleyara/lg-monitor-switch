@@ -1,0 +1,10 @@
+Package: monitor-switch
+Version: @VERSION@
+Architecture: amd64
+Maintainer: Monitor Switch <root@localhost>
+Section: utils
+Priority: optional
+Recommends: gnome-shell-extension-appindicator
+Description: Troca a entrada do monitor LG pela bandeja do sistema
+ Ícone na bandeja que muda a entrada de vídeo (HDMI-1/HDMI-2) de monitores
+ LG via DDC/CI, usando o código proprietário 0xF4. Inicia junto com a sessão.

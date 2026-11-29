@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Monitor Switch
+Comment=Troca a entrada do monitor LG pela bandeja
+Exec=/usr/bin/monitor-switch
+Icon=monitor-switch
+Terminal=false
+Categories=Utility;
+X-GNOME-Autostart-enabled=true

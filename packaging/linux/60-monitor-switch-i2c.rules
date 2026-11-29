@@ -1,0 +1,4 @@
+# Dá ao usuário logado acesso aos barramentos i2c das placas de vídeo
+# (classe PCI 0x03xxxx), por onde passa o DDC/CI do monitor. Outros
+# barramentos i2c (SMBus, sensores) continuam restritos ao root.
+SUBSYSTEM=="i2c-dev", KERNEL=="i2c-[0-9]*", ATTRS{class}=="0x03[0-9]*", TAG+="uaccess"
