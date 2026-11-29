@@ -74,6 +74,19 @@ func forEachMonitor(fn func(physicalMonitor)) error {
 }
 
 func switchInput(in Input) error {
+	// Caminho preferido: I2C cru via NvAPI, com origem 0x50 (o que o monitor
+	// LG realmente obedece). Se falhar, cai no dxva2.
+	nvErr := nvapiSwitch(in.F4)
+	if nvErr == nil {
+		return nil
+	}
+	if err := switchInputDXVA2(in); err != nil {
+		return fmt.Errorf("NvAPI: %v; dxva2: %v", nvErr, err)
+	}
+	return nil
+}
+
+func switchInputDXVA2(in Input) error {
 	sent := false
 	var setErr error
 	enumErr := forEachMonitor(func(m physicalMonitor) {
