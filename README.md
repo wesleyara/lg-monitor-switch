@@ -59,6 +59,40 @@ na bandeja. Para atualizar, feche pelo menu (Sair) e rode o novo `.exe`. Use
 Menu da bandeja: **Trocar para HDMI-X**, **Redefinir entrada desta máquina**,
 **Atalho de teclado**, **Iniciar com o sistema** e **Sair**.
 
+### Notebook com a LG como segunda tela (GNOME)
+
+Trocar a entrada não desconecta o monitor, então o notebook continuaria com
+janelas na LG sem ninguém ver. Por isso, no GNOME, ao trocar para a outra
+entrada o app desliga a LG no notebook (se houver outra tela ativa) e as janelas
+voltam para a tela dele.
+
+Para voltar, use **no notebook** o atalho de teclado ou **Trazer o monitor de
+volta**: a LG é religada no arranjo anterior e a entrada volta para o notebook.
+Se a troca de volta for feita pela outra máquina, o monitor fica sem sinal até
+você fazer isso (a menos que as máquinas estejam pareadas, abaixo). Numa máquina
+que só tem a LG nada muda.
+
+### Parear as duas máquinas (opcional)
+
+Se as duas máquinas usam a LG junto com outra tela, cada uma só consegue
+desligar e religar a própria saída. Pareadas, quem troca avisa a outra pela rede
+local: a máquina de destino religa a LG, a de origem desliga, e um toque basta
+em qualquer sentido. Sem parear, o app não abre porta nem envia nada.
+
+Numa máquina:
+
+```bash
+lg-monitor-switch --pair
+```
+
+Na outra, rode o comando que a primeira mostrar (`--pair <código>`). Depois
+feche e abra o app nas duas. Para desfazer, `lg-monitor-switch --unpair`.
+
+As duas precisam estar ligadas, na mesma rede, com o app aberto e já saber a
+própria entrada (uma troca feita pelo menu em cada uma). Usa broadcast UDP na
+porta 47809, com mensagens assinadas pelo código; libere a porta se houver
+firewall. Se a outra máquina não responder em 3 s, a troca acontece mesmo assim.
+
 ### Atalho de teclado
 
 O atalho troca para a outra entrada (a que não é desta máquina), então só
