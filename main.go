@@ -45,13 +45,13 @@ func runCLI(args []string) bool {
 		if code == "" {
 			fmt.Printf("Pareamento criado. Na outra máquina, rode:\n\n  lg-monitor-switch --pair %s\n\n", c)
 		}
-		fmt.Println("Feche o app pelo menu (Sair) e abra de novo.")
+		fmt.Println("O app aberto aplica o pareamento em alguns segundos.")
 	case "--unpair":
 		if err := unpair(); err != nil {
 			fmt.Fprintln(os.Stderr, "erro:", err)
 			os.Exit(1)
 		}
-		fmt.Println("Pareamento removido.")
+		fmt.Println("Pareamento removido. O app aberto para de ouvir a rede em alguns segundos.")
 	case "--toggle":
 		if err := toggle(); err != nil {
 			fmt.Fprintln(os.Stderr, "erro:", err)
@@ -196,10 +196,29 @@ func onReady() {
 		refresh()
 	})
 
-	if err := listenPeer(); err != nil {
-		log.Printf("rede: %v", err)
-		systray.SetTooltip(appName + " - erro na rede: " + err.Error())
-	}
+	unpairItem := systray.AddMenuItem("Desfazer pareamento", "Para de ouvir a outra máquina na rede")
+	unpairItem.Hide()
+	listenPeer(func(paired bool, err error) {
+		if paired {
+			unpairItem.Show()
+		} else {
+			unpairItem.Hide()
+		}
+		if err != nil {
+			log.Printf("rede: %v", err)
+			systray.SetTooltip(appName + " - erro na rede: " + err.Error())
+		}
+	})
+	go func() {
+		for range unpairItem.ClickedCh {
+			if err := unpair(); err != nil {
+				log.Printf("falha ao desfazer o pareamento: %v", err)
+				systray.SetTooltip(appName + " - erro: " + err.Error())
+				continue
+			}
+			unpairItem.Hide()
+		}
+	}()
 
 	systray.AddSeparator()
 	addHotkeyMenu(&mu, &cfg)

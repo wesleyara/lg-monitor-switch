@@ -85,8 +85,17 @@ Numa máquina:
 lg-monitor-switch --pair
 ```
 
-Na outra, rode o comando que a primeira mostrar (`--pair <código>`). Depois
-feche e abra o app nas duas. Para desfazer, `lg-monitor-switch --unpair`.
+Na outra, rode o comando que a primeira mostrar (`--pair <código>`). O app aberto
+aplica o pareamento em alguns segundos.
+
+Para desfazer, use **Desfazer pareamento** no menu ou:
+
+```bash
+lg-monitor-switch --unpair
+```
+
+A chave é apagada e o app fecha a porta em alguns segundos. Faça isso nas duas
+máquinas.
 
 As duas precisam estar ligadas, na mesma rede, com o app aberto e já saber a
 própria entrada (uma troca feita pelo menu em cada uma). Usa broadcast UDP na

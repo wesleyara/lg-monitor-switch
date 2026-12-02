@@ -26,6 +26,8 @@ const (
 	peerPort    = 47809
 	peerTimeout = 3 * time.Second
 	peerResend  = 500 * time.Millisecond
+	// Intervalo para notar um --pair ou --unpair com o app aberto.
+	peerPoll = 2 * time.Second
 	// Mensagens mais antigas (ou adiantadas) que isso são descartadas.
 	peerMaxSkew = 2 * time.Minute
 
@@ -248,22 +250,56 @@ func servePeer(conn *net.UDPConn, key func() []byte, own func() string, handle f
 	}
 }
 
-// listenPeer começa a atender a outra máquina, se esta estiver pareada.
-func listenPeer() error {
-	if loadPeerKey() == nil {
-		return nil
+// peerListener mantém a porta aberta só enquanto a máquina estiver pareada.
+type peerListener struct {
+	addr   *net.UDPAddr
+	conn   *net.UDPConn
+	handle func(cmd string) error
+}
+
+// sync abre ou fecha a porta conforme o pareamento atual e diz se há chave.
+func (l *peerListener) sync() (paired bool, err error) {
+	paired = loadPeerKey() != nil
+	switch {
+	case paired && l.conn == nil:
+		conn, err := net.ListenUDP("udp4", l.addr)
+		if err != nil {
+			return paired, err
+		}
+		l.conn = conn
+		go servePeer(conn, loadPeerKey, func() string { return loadConfig().OwnInput }, l.handle)
+	case !paired && l.conn != nil:
+		err = l.conn.Close()
+		l.conn = nil
 	}
-	conn, err := net.ListenUDP("udp4", &net.UDPAddr{Port: peerPort})
-	if err != nil {
-		return err
-	}
-	go servePeer(conn, loadPeerKey,
-		func() string { return loadConfig().OwnInput },
-		func(cmd string) error {
+	return paired, err
+}
+
+// listenPeer atende a outra máquina enquanto esta estiver pareada,
+// acompanhando --pair e --unpair feitos com o app aberto. changed é chamada no
+// início e quando o estado muda.
+func listenPeer(changed func(paired bool, err error)) {
+	l := &peerListener{
+		addr: &net.UDPAddr{Port: peerPort},
+		handle: func(cmd string) error {
 			if cmd == peerShow {
 				return reclaimDisplay()
 			}
 			return releaseDisplay()
-		})
-	return nil
+		},
+	}
+	last := ""
+	check := func() {
+		paired, err := l.sync()
+		if state := fmt.Sprint(paired, err); state != last {
+			last = state
+			changed(paired, err)
+		}
+	}
+	check()
+	go func() {
+		for range time.Tick(peerPoll) {
+			check()
+		}
+	}()
 }

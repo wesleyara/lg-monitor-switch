@@ -48,6 +48,32 @@ func TestPeerMsgExpires(t *testing.T) {
 	}
 }
 
+func TestListenerFollowsPairing(t *testing.T) {
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	l := &peerListener{addr: &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)}}
+	if paired, err := l.sync(); paired || err != nil || l.conn != nil {
+		t.Fatal("sem chave não pode abrir porta", err)
+	}
+	if _, err := pair(""); err != nil {
+		t.Fatal(err)
+	}
+	if paired, err := l.sync(); !paired || err != nil || l.conn == nil {
+		t.Fatal("pareada deveria ouvir", err)
+	}
+	addr := l.conn.LocalAddr().(*net.UDPAddr)
+	if err := unpair(); err != nil {
+		t.Fatal(err)
+	}
+	if paired, err := l.sync(); paired || err != nil || l.conn != nil {
+		t.Fatal("despareada deveria parar de ouvir", err)
+	}
+	conn, err := net.ListenUDP("udp4", addr)
+	if err != nil {
+		t.Fatal("porta não foi liberada:", err)
+	}
+	conn.Close()
+}
+
 func TestPairing(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	if loadPeerKey() != nil {
