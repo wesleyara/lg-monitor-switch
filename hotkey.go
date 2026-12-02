@@ -41,16 +41,20 @@ func hotkeyByID(id string) (Hotkey, bool) {
 	return Hotkey{}, false
 }
 
-// toggle troca para a entrada que não é desta máquina.
+// toggle troca para a entrada que não é desta máquina ou, se a LG foi
+// desligada aqui por uma troca anterior, traz o monitor de volta.
 func toggle() error {
 	cfg := loadConfig()
 	own, ok := inputByName(cfg.OwnInput)
 	if !ok {
 		return fmt.Errorf("entrada desta máquina desconhecida: troque uma vez pelo menu para o app aprender")
 	}
+	if displayReleased() {
+		return switchTo(own, own.Name)
+	}
 	target, ok := otherInput(own)
 	if !ok {
 		return fmt.Errorf("não há outra entrada")
 	}
-	return switchInput(target)
+	return switchTo(target, own.Name)
 }
