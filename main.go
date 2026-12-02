@@ -18,6 +18,8 @@ import (
 //	lg-monitor-switch --toggle   (vai para a entrada que não é desta máquina)
 //	lg-monitor-switch --switch hdmi1|hdmi2
 //	lg-monitor-switch --detect
+//	lg-monitor-switch --pair [código]  (pareia com a outra máquina)
+//	lg-monitor-switch --unpair
 //	lg-monitor-switch --version
 func runCLI(args []string) bool {
 	switch args[0] {
@@ -30,6 +32,26 @@ func runCLI(args []string) bool {
 			os.Exit(1)
 		}
 		fmt.Println(bus)
+	case "--pair":
+		code := ""
+		if len(args) > 1 {
+			code = args[1]
+		}
+		c, err := pair(code)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "erro:", err)
+			os.Exit(1)
+		}
+		if code == "" {
+			fmt.Printf("Pareamento criado. Na outra máquina, rode:\n\n  lg-monitor-switch --pair %s\n\n", c)
+		}
+		fmt.Println("O app aberto aplica o pareamento em alguns segundos.")
+	case "--unpair":
+		if err := unpair(); err != nil {
+			fmt.Fprintln(os.Stderr, "erro:", err)
+			os.Exit(1)
+		}
+		fmt.Println("Pareamento removido. O app aberto para de ouvir a rede em alguns segundos.")
 	case "--toggle":
 		if err := toggle(); err != nil {
 			fmt.Fprintln(os.Stderr, "erro:", err)
@@ -42,7 +64,7 @@ func runCLI(args []string) bool {
 		}
 		for _, in := range inputs {
 			if strings.EqualFold(strings.ReplaceAll(in.Name, "-", ""), strings.ReplaceAll(args[1], "-", "")) {
-				if err := switchInput(in); err != nil {
+				if err := switchTo(in, loadConfig().OwnInput); err != nil {
 					fmt.Fprintln(os.Stderr, "erro:", err)
 					os.Exit(1)
 				}
@@ -89,7 +111,7 @@ func onReady() {
 	cfg := loadConfig()
 
 	items := make([]*systray.MenuItem, len(inputs))
-	var reset *systray.MenuItem
+	var reset, back *systray.MenuItem
 	refresh := func() {
 		for i, in := range inputs {
 			if in.Name == cfg.OwnInput {
@@ -103,20 +125,26 @@ func onReady() {
 		} else {
 			reset.Show()
 		}
+		if cfg.OwnInput != "" && displayReleased() {
+			back.Show()
+		} else {
+			back.Hide()
+		}
 	}
 	for i, in := range inputs {
 		item := systray.AddMenuItem("Trocar para "+in.Name, "Muda a entrada do monitor para "+in.Name)
 		items[i] = item
 		go func(in Input) {
 			for range item.ClickedCh {
-				if err := switchInput(in); err != nil {
+				// Quem pede para ir para "in" está na outra entrada.
+				own, hasOwn := otherInput(in)
+				if err := switchTo(in, own.Name); err != nil {
 					log.Printf("falha ao trocar para %s: %v", in.Name, err)
 					systray.SetTooltip(appName + " - erro: " + err.Error())
 					continue
 				}
 				systray.SetTooltip(appName)
-				// Quem pediu para ir para "in" está na outra entrada.
-				if own, ok := otherInput(in); ok {
+				if hasOwn {
 					mu.Lock()
 					if cfg.OwnInput != own.Name {
 						cfg.OwnInput = own.Name
@@ -130,6 +158,24 @@ func onReady() {
 			}
 		}(in)
 	}
+	back = systray.AddMenuItem("Trazer o monitor de volta", "Religa a LG nesta máquina e troca para a entrada dela")
+	go func() {
+		for range back.ClickedCh {
+			mu.Lock()
+			name := cfg.OwnInput
+			mu.Unlock()
+			own, ok := inputByName(name)
+			if !ok {
+				continue
+			}
+			if err := switchTo(own, name); err != nil {
+				log.Printf("falha ao trazer o monitor de volta: %v", err)
+				systray.SetTooltip(appName + " - erro: " + err.Error())
+				continue
+			}
+			systray.SetTooltip(appName)
+		}
+	}()
 	reset = systray.AddMenuItem("Redefinir entrada desta máquina", "Volta a mostrar todas as entradas")
 	go func() {
 		for range reset.ClickedCh {
@@ -143,6 +189,36 @@ func onReady() {
 		}
 	}()
 	refresh()
+	// A troca pelo atalho roda em outro processo: acompanha as telas.
+	watchDisplays(func() {
+		mu.Lock()
+		defer mu.Unlock()
+		refresh()
+	})
+
+	unpairItem := systray.AddMenuItem("Desfazer pareamento", "Para de ouvir a outra máquina na rede")
+	unpairItem.Hide()
+	listenPeer(func(paired bool, err error) {
+		if paired {
+			unpairItem.Show()
+		} else {
+			unpairItem.Hide()
+		}
+		if err != nil {
+			log.Printf("rede: %v", err)
+			systray.SetTooltip(appName + " - erro na rede: " + err.Error())
+		}
+	})
+	go func() {
+		for range unpairItem.ClickedCh {
+			if err := unpair(); err != nil {
+				log.Printf("falha ao desfazer o pareamento: %v", err)
+				systray.SetTooltip(appName + " - erro: " + err.Error())
+				continue
+			}
+			unpairItem.Hide()
+		}
+	}()
 
 	systray.AddSeparator()
 	addHotkeyMenu(&mu, &cfg)
